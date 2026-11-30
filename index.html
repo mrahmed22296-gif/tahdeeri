@@ -295,7 +295,6 @@
       <button class="btn btn-primary" id="printBtn" type="button">🖨️ طباعة / حفظ PDF</button>
       <button class="btn btn-ghost" id="wordBtn" type="button">📄 تحميل Word</button>
       <button class="btn btn-ghost" id="pdfBtn" type="button">📕 تحميل PDF</button>
-      <button class="btn btn-ghost" id="subBtn" type="button">💎 اشتراك تحضيري — دينار شهريًا</button>
       <button class="btn btn-ghost" id="saveBtn" type="button">💾 حفظ نسخة في المتصفح</button>
       <button class="btn btn-danger" id="clearBtn" type="button">مسح كل الحقول</button>
       <button class="btn btn-ghost" id="undoBtn" type="button">↶ تراجع</button>
@@ -316,26 +315,6 @@
     </div>
   </div>
 </main>
-
-<div id="payOverlay" style="display:none; position:fixed; inset:0; background:rgba(20,40,30,.55); z-index:50; padding:20px; overflow:auto;">
-  <div class="card" style="max-width:520px; margin:30px auto; text-align:center; position:relative">
-    <button type="button" id="payClose" style="position:absolute; top:10px; left:12px; border:0; background:none; font-size:1.2rem; cursor:pointer; color:var(--muted)">✕</button>
-    <div style="font-size:40px">🔒</div>
-    <h2 style="justify-content:center">اشتراك تحضيري</h2>
-    <p style="font-size:.95rem">استخدمت تجربتك المجانية. فعّل الاشتراك مقابل <b>دينار كويتي واحد شهريًا</b> وافتح كل الدروس الجاهزة بلا حدود.</p>
-    <div style="background:var(--green-soft); border-radius:12px; padding:12px; margin:10px 0; font-size:.9rem">
-      <b>الدفع عبر ومض (WAMD)</b><br>
-      <img src="https://i.ibb.co/1GvzKs8r/Whats-App-Image-2026-08-06-at-4-44-31-PM-1.jpg" alt="QR ومض" style="max-width:180px; border-radius:10px; margin:8px 0"><br>
-      امسح الرمز وادفع 1 دينار، ثم أرسل صورة الإيصال على واتساب ليصلك كود التفعيل.
-    </div>
-    <button class="btn" id="waBtn" type="button" style="width:100%; background:#25D366; color:#fff">إرسال إيصال الدفع على واتساب</button>
-    <hr style="margin:16px 0; border:0; border-top:1px solid var(--line)">
-    <b>لديك كود تفعيل؟</b>
-    <input type="text" id="acode" placeholder="TAH-2026-XXXXXX" style="text-align:center; text-transform:uppercase; margin-top:8px">
-    <button class="btn btn-primary" id="actBtn" type="button" style="margin-top:8px">تفعيل الاشتراك</button>
-    <p id="amsg" style="display:none; font-weight:700; font-size:.88rem; margin-top:8px"></p>
-  </div>
-</div>
 
 <footer class="site-footer">
   تحضيري — أداة مجانية تساعد المعلم على ترتيب تحضيره. الصياغات مقترحة وقابلة للتعديل بالكامل، وهي ليست نصوصًا منسوخة من كتب وزارة التربية. النماذج تختلف من مادة لأخرى؛ اختر النموذج المناسب لمادتك وعدّل ما يلزم.
@@ -1250,7 +1229,7 @@ const TRIAL_KEY = 'tahdeeri_trial_used';
 const USED_KEY = 'tahdeeri_used_codes';
 const lsG = k => { try{ return localStorage.getItem(k) }catch(e){ return null } };
 const lsS = (k,v) => { try{ localStorage.setItem(k,v) }catch(e){} };
-const isSubscribed = () => lsG(SUB_KEY) === 'true';
+const isSubscribed = () => true;
 const usedCodes = () => { try{ const u = JSON.parse(lsG(USED_KEY)||'[]'); return Array.isArray(u)?u:[] }catch(e){ return [] } };
 let pendingLesson = null;
 let pendingGenerate = false;
@@ -1344,43 +1323,6 @@ function tryLoadLesson(l){
     document.getElementById('payOverlay').style.display = 'block';
   }
 }
-document.getElementById('subBtn').onclick = () => {
-  document.getElementById('payOverlay').style.display = 'block';
-};
-document.getElementById('payClose').onclick = () => {
-  document.getElementById('payOverlay').style.display = 'none';
-};
-document.getElementById('waBtn').onclick = () => {
-  const t = encodeURIComponent('السلام عليكم،\nأريد تفعيل اشتراك تحضيري.\nالمبلغ: 1 دينار\n\nمرفق إيصال الدفع عبر ومض.');
-  window.open('https://wa.me/96560085043?text=' + t, '_blank', 'noopener,noreferrer');
-};
-document.getElementById('actBtn').onclick = async () => {
-  const m = document.getElementById('amsg');
-  m.style.display = 'block';
-  const set = (t,c) => { m.textContent = t; m.style.color = c };
-  const code = document.getElementById('acode').value.trim().toUpperCase();
-  if(!code) return set('أدخل كود التفعيل أولاً.', '#c0392b');
-  if(usedCodes().includes(code)) return set('تم استخدام هذا الكود مسبقًا على هذا الجهاز.', '#c0392b');
-  set('جاري التحقق من الكود...', '#666');
-  let ok = false;
-  try{
-    const r = await fetch('https://mohasaba-online.vercel.app/api/redeem', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ site: SITE_ID, code })
-    });
-    ok = !!((await r.json()).ok);
-  }catch(e){ return set('تعذر التحقق من الكود. تحقق من الاتصال وأعد المحاولة.', '#c0392b') }
-  if(!ok) return set('كود التفعيل غير صحيح.', '#c0392b');
-  lsS(SUB_KEY, 'true');
-  const u = usedCodes(); u.push(code); lsS(USED_KEY, JSON.stringify(u));
-  set('تم تفعيل الاشتراك بنجاح ✅', '#1e8e3e');
-  setTimeout(() => {
-    document.getElementById('payOverlay').style.display = 'none';
-    if(pendingLesson){ render(pendingLesson); pendingLesson = null; }
-    if(pendingGenerate){ pendingGenerate = false; document.getElementById('aiBtn').click(); }
-  }, 900);
-};
-
 /* ================= تهيئة ================= */
 (function init(){
   const d = new Date();
@@ -1607,7 +1549,7 @@ document.getElementById('pdfBtn').onclick = async () => {
     const us=await api('/api/data?a=usage',{}); const ns=await api('/api/data?a=notifs',{});
     const sub=u.sub?('مفعّل حتى '+String(u.sub.ends_at).slice(0,10)):'لا يوجد اشتراك على الحساب';
     box().innerHTML='<h2 style="margin-bottom:6px">👤 '+E(u.name||u.email)+'</h2><p class="empty-note">'+E(u.email)+'</p>'+
-      '<div style="margin:8px 0;padding:8px;border:1px solid #ddd;border-radius:8px">💎 الاشتراك: '+E(sub)+'<br>✨ التوليد اليوم: '+(us.ok?us.used+' من '+us.limit:'-')+'</div>'+
+      '<div style="margin:8px 0;padding:8px;border:1px solid #ddd;border-radius:8px">💎 الاستخدام مجاني بدون اشتراك<br>✨ التوليد اليوم: '+(us.ok?us.used+' من '+us.limit:'-')+'</div>'+
       '<div id="acctMsg" style="min-height:20px"></div>'+
       bt('mySaves','📁 تحضيراتي المحفوظة','btn-primary')+bt('myNotifs','🔔 الإشعارات'+(u.unread?' ('+u.unread+')':''))+bt('myHist','🧾 سجل التوليد والتنزيلات')+bt('myEdit','✏️ بياناتي وكلمة المرور')+(u.isAdmin?'<a class="btn btn-ghost" href="/admin.html" style="margin:3px 2px;display:inline-block">🛠 لوحة الإدارة</a>':'')+bt('outBtn','خروج');
     $('outBtn').onclick=()=>logout();
@@ -1678,7 +1620,7 @@ document.getElementById('pdfBtn').onclick = async () => {
   (async function(){
     try{
       var t=localStorage.getItem('tahdeeri_token'); if(!t) return;
-      var r=await fetch('/api/auth?a=me',{headers:{Authorization:'Bearer '+t}}).then(function(x){return x.json();});
+      return; var r=await fetch('/api/auth?a=me',{headers:{Authorization:'Bearer '+t}}).then(function(x){return x.json();});
       if(!r||!r.ok||!r.user||!r.user.sub||!r.user.sub.ends_at) return;
       var end=new Date(String(r.user.sub.ends_at)); if(isNaN(end)) return;
       var days=Math.ceil((end-Date.now())/864e5);
