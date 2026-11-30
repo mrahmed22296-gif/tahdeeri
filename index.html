@@ -1222,7 +1222,7 @@ function setTemplateKeep(t){
   updateLibNote();
 }
 
-/* ================= اشتراك ومض ================= */
+/* ================= الوصول المجاني ================= */
 const SITE_ID = 'tahdeeri';
 const SUB_KEY = 'tahdeeri_subscribed';
 const TRIAL_KEY = 'tahdeeri_trial_used';
@@ -1542,7 +1542,6 @@ document.getElementById('pdfBtn').onclick = async () => {
   async function profileView(){
     const u=user; if(!u) return authView('login');
     const us=await api('/api/data?a=usage',{}); const ns=await api('/api/data?a=notifs',{});
-    const sub=u.sub?('مفعّل حتى '+String(u.sub.ends_at).slice(0,10)):'لا يوجد اشتراك على الحساب';
     box().innerHTML='<h2 style="margin-bottom:6px">👤 '+E(u.name||u.email)+'</h2><p class="empty-note">'+E(u.email)+'</p>'+
       '<div style="margin:8px 0;padding:8px;border:1px solid #ddd;border-radius:8px">💎 الاستخدام مجاني بدون اشتراك<br>✨ التوليد اليوم: '+(us.ok?us.used+' من '+us.limit:'-')+'</div>'+
       '<div id="acctMsg" style="min-height:20px"></div>'+
@@ -1604,7 +1603,7 @@ document.getElementById('pdfBtn').onclick = async () => {
 })();
 </script>
 <script>
-/* إشعار قرب انتهاء الاشتراك + إحصائيات حقيقية للمكتبة */
+/* إحصائيات حقيقية للمكتبة */
 (function(){
   try{
     var B=(typeof MOE_BOOKS!=='undefined')?MOE_BOOKS:{},g=0,subj={},les=0;
@@ -1621,7 +1620,7 @@ document.getElementById('pdfBtn').onclick = async () => {
       var days=Math.ceil((end-Date.now())/864e5);
       var key='td_subbar_'+new Date().toISOString().slice(0,10);
       if(days>7||localStorage.getItem(key)) return;
-      var msg=days<0?'انتهى اشتراكك بتاريخ '+String(r.user.sub.ends_at).slice(0,10)+'. جدّده للاستمرار في التوليد بالذكاء الاصطناعي.':(days===0?'ينتهي اشتراكك اليوم.':'ينتهي اشتراكك خلال '+days+' يوم ('+String(r.user.sub.ends_at).slice(0,10)+').');
+      return;
       var b=document.getElementById('tdSubBar'); b.style.display='block';
       b.innerHTML='⏰ '+msg+' <button type="button" id="tdSubX" style="margin-right:10px;border:0;background:none;cursor:pointer;font-size:1.1rem">✕</button>';
       document.getElementById('tdSubX').onclick=function(){b.style.display='none';localStorage.setItem(key,'1');};
