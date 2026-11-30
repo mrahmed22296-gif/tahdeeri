@@ -207,7 +207,7 @@
 <body>
 
 <header class="site-header">
-  <button id="acctBtn" type="button" style="position:absolute;top:12px;left:14px;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:10px;padding:7px 12px;cursor:pointer;font-family:inherit;font-size:.9rem">👤 حسابي</button>
+  <button id="acctBtn" type="button" hidden style="display:none;position:absolute;top:12px;left:14px;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:10px;padding:7px 12px;cursor:pointer;font-family:inherit;font-size:.9rem">👤 حسابي</button>
   <h1>تحضيري</h1>
   <p>اكتب عنوان الدرس، واحصل على تحضير كامل بنموذج وزارة التربية الكويتية جاهز للتعديل والطباعة</p>
   <span class="honesty">المحتوى صياغة أصلية مقترحة وليس نصًا من كتاب الوزارة — راجعه قبل اعتماده</span>
@@ -1230,6 +1230,7 @@ const USED_KEY = 'tahdeeri_used_codes';
 const lsG = k => { try{ return localStorage.getItem(k) }catch(e){ return null } };
 const lsS = (k,v) => { try{ localStorage.setItem(k,v) }catch(e){} };
 const isSubscribed = () => true;
+function tdDevice(){ try{ let d=localStorage.getItem('tahdeeri_device'); if(!d){ d=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)+Math.random().toString(16).slice(2)).replace(/[^a-z0-9-]/gi,''); localStorage.setItem('tahdeeri_device',d);} return d; }catch(e){ return 'nodevice-'+Math.random().toString(16).slice(2).padEnd(20,'0'); } }
 const usedCodes = () => { try{ const u = JSON.parse(lsG(USED_KEY)||'[]'); return Array.isArray(u)?u:[] }catch(e){ return [] } };
 let pendingLesson = null;
 let pendingGenerate = false;
@@ -1241,12 +1242,6 @@ document.getElementById('aiBtn').onclick = async () => {
     msg.textContent = 'اكتب عنوان الدرس أولاً في الخطوة ٢.';
     msg.style.color = '#c0392b';
     searchInput.focus();
-    return;
-  }
-  if(!window.tdToken()){
-    msg.textContent = 'سجّل دخولك أو أنشئ حسابًا مجانيًا أولًا لاستخدام التوليد.';
-    msg.style.color = '#c0392b';
-    window.tdOpenAcct();
     return;
   }
   if(!isSubscribed()){
@@ -1273,7 +1268,7 @@ document.getElementById('aiBtn').onclick = async () => {
     netFail = false;
     try{
       const r = await fetch('/api/ai', {
-        method: 'POST', headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + window.tdToken()},
+        method: 'POST', headers: {'Content-Type': 'application/json', 'X-Device': tdDevice(), 'Authorization': 'Bearer ' + window.tdToken()},
         body: JSON.stringify(payload)
       });
       data = await r.json();

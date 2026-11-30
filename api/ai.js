@@ -2,8 +2,20 @@ const L = require('./_lib');
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return L.send(res, 405, { ok: false });
   try {
-    const u = await L.authUser(req);
-    if (!u) return L.send(res, 401, { ok: false, error: 'auth' });
+    let u = await L.authUser(req);
+    if (!u) {
+      // No sign-in: each device gets a guest record, so the daily cap still works.
+      const dev = String(req.headers['x-device'] || '').toLowerCase();
+      if (!/^[a-z0-9-]{16,64}$/.test(dev)) return L.send(res, 401, { ok: false, error: 'auth' });
+      const email = 'guest-' + dev + '@guest.local';
+      let rows = await L.sb('tahdeeri_users?email=eq.' + encodeURIComponent(email) + '&select=id,email,name,phone,school,role,status,created_at');
+      if (!rows || !rows.length) {
+        if (L.limited('gn' + L.ip(req), 15, 3600e3)) return L.send(res, 429, { ok: false, error: 'rate' });
+        rows = await L.sb('tahdeeri_users', { method: 'POST', body: { email, name: 'زائر', phone: '', school: '', pass_hash: L.hashPw(require('crypto').randomBytes(16).toString('hex')), last_login: new Date().toISOString() } });
+      }
+      u = rows && rows[0];
+      if (!u || u.status !== 'active') return L.send(res, 401, { ok: false, error: 'auth' });
+    }
     const b = L.body(req);
     const day = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
     const limit = parseInt(await L.setting('ai_daily_limit', '10'), 10);
